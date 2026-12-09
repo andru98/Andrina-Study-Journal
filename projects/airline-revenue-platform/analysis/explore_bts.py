@@ -50,3 +50,25 @@ print(db1b["MARKET_FARE"].describe())
 pia_ord = db1b[(db1b["ORIGIN"] == "PIA") & (db1b["DEST"] == "ORD")]
 print(len(pia_ord))
 print(pia_ord["MARKET_FARE"].describe())
+
+
+clean = db1b[(db1b["BULK_FARE"] == 0)
+             & (db1b["MARKET_COUPONS"] == 1)
+             & (db1b["MARKET_FARE"] >= 25)]
+print(len(db1b), len(clean))
+
+route = clean[(clean["ORIGIN"] == "PIA") & (clean["DEST"] == "ORD")]
+print(len(route), route["PASSENGERS"].sum())
+print(route["MARKET_FARE"].quantile([0.13, 0.43, 0.72, 0.91]))
+
+SEAT_SHARE = {"L": 0.27, "K": 0.33, "M": 0.23, "Y": 0.17}
+
+prices = route["MARKET_FARE"].quantile([0.13, 0.43, 0.72, 0.91]).tolist()
+bucket_price = dict(zip(["L", "K", "M", "Y"], prices))
+
+weighted = sum(SEAT_SHARE[b] * bucket_price[b] for b in SEAT_SHARE)
+real_avg = (route["MARKET_FARE"] * route["PASSENGERS"]).sum() / route["PASSENGERS"].sum()
+
+print(bucket_price)
+print(round(weighted, 2), round(real_avg, 2))
+print(round(weighted / real_avg - 1, 3))
