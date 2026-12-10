@@ -2,13 +2,9 @@ import numpy as np
 import pandas as pd
 
 SEED = 42
-TOTAL_DEMAND = 120
-print(SEED, TOTAL_DEMAND)
+TOTAL_DEMAND = 45   # calibrated: avg sold ~45 vs T-100 passengers per flight (PIA-ORD, Q2 2025)
 
-SEGMENT_SPLIT = {"leisure": 0.60, "business": 0.40}
-
-print(SEGMENT_SPLIT["leisure"])
-print(sum(SEGMENT_SPLIT.values()))
+SEGMENT_SPLIT = {"leisure": 0.55, "business": 0.45}   # chosen by matching DB1B avg fare (55/45 gives $184.71 vs $182.70)
 
 WINDOWS = [
     {"first": 90, "last": 60, "leisure": 0.50, "business": 0.05},
@@ -16,13 +12,14 @@ WINDOWS = [
     {"first": 20, "last": 8, "leisure": 0.10, "business": 0.35},
     {"first": 7, "last": 0, "leisure": 0.05, "business": 0.45},
 ]
-
-print([w["first"] - w["last"] + 1 for w in WINDOWS])
-
-for segment in SEGMENT_SPLIT:
-    total = sum(w[segment] for w in WINDOWS)
-    print(segment, total)
-
+BUCKETS = ["L", "K", "M", "Y"]
+PRICE = {"L": 106, "K": 148, "M": 247, "Y": 300}
+ACCEPTS = {
+    "leisure": ["L", "K", "M"],
+    "business": ["M", "Y"],
+}
+TOTAL_SEATS = 59
+SEAT_SHARE = {"L": 0.27, "K": 0.33, "M": 0.23, "Y": 0.17}
 
 #Chunk B for daily rates
 def daily_rates(total_demand, split, windows):
@@ -40,8 +37,6 @@ def daily_rates(total_demand, split, windows):
     return rows
 
 rates = daily_rates(TOTAL_DEMAND, SEGMENT_SPLIT, WINDOWS)
-print(pd.DataFrame(rates))
-print(round(sum(r["customers"] for r in rates), 6))
 
 #Chunk c -> drawing arrivals
 def draw_arrivals(rates, rng):
@@ -58,18 +53,6 @@ def draw_arrivals(rates, rng):
     arrivals = arrivals.sort_values(["day_out", "segment"], ascending=[False, True])
     return arrivals.reset_index(drop=True)
 
-BUCKETS = ["L", "K", "M", "Y"]
-PRICE = {"L": 120, "K": 180, "M": 260, "Y": 420}
-ACCEPTS = {
-    "leisure": ["L", "K", "M"],
-    "business": ["M", "Y"],
-}
-TOTAL_SEATS = 123
-SEAT_SHARE = {"L": 0.27, "K": 0.33, "M": 0.23, "Y": 0.17}
-
-seats_left = {b: round(TOTAL_SEATS * SEAT_SHARE[b]) for b in BUCKETS}
-print(seats_left)
-print(sum(seats_left.values()))
 
 # sell to one customer
 def sell_one(segment, seats_left):
@@ -105,17 +88,25 @@ def simulate_flights(n_flights, total_demand, split, windows, rng):
                         "spilled": spilled, "revenue": revenue})
     return pd.DataFrame(results)
 
-SPLITS = {
-    "50/50": {"leisure": 0.50, "business": 0.50},
-    "60/40": {"leisure": 0.60, "business": 0.40},
-    "70/30": {"leisure": 0.70, "business": 0.30},
-} # placeholder, to be chosen by matching DB1B avg fare.
 
 if __name__ == "__main__":
-    for name, split in SPLITS.items():
+        '''
+        demand = 46
         rng = np.random.default_rng(SEED)
-        results = simulate_flights(100, 100, split, WINDOWS, rng)
-        print(name,
+        results = simulate_flights(100, demand, SEGMENT_SPLIT, WINDOWS, rng)
+        print(demand,
               round(results["sold"].mean(), 1),
               round(results["spilled"].mean(), 1),
               round(results["revenue"].sum() / results["sold"].sum(), 2))
+        '''
+        TARGET_FARE = 182.70
+        SPLITS = {"leisure": 0.55, "business": 0.45}
+        rng = np.random.default_rng(SEED)
+        results = simulate_flights(100, TOTAL_DEMAND, SPLITS, WINDOWS, rng)
+        sold = results["sold"].mean()
+        spilled = results["spilled"].mean()
+        fare = results["revenue"].sum() / results["sold"].sum()
+        print( round(sold, 1),
+               round(spilled, 1),
+               round(fare, 2),
+               round(fare - TARGET_FARE, 2))
