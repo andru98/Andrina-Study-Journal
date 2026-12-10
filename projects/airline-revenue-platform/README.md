@@ -161,9 +161,9 @@ One thing I noticed: a higher load factor pushes the average fare up, because th
 | Simulator calibrated for PIA to ORD | Dec 10 | Done |
 | Booking-level output (one row per ticket sold) and bronze data contract | Dec 11 | Next |
 | Databricks bronze / silver / gold for one route, Unity Catalog | Dec 12 to 16 | Planned |
-| Revenue KPIs (load factor, average fare, spill, revenue per flight) | Dec 17 to 19 | Planned |
+| Revenue KPIs (load factor, average fare, spill, revenue per flight) and a Databricks dashboard on the gold tables | Dec 17 to 19 | Planned |
 | Architecture diagram, README polish, tag `v1` | Dec 20 to 22 | Planned |
-| **v2:** more routes and quarters, streaming ingestion with Kafka, dbt models | January 2027 | Planned |
+| **v2:** more routes and quarters, streaming ingestion with Kafka, dbt models, and a live booking simulation with a small booking UI feeding the same dashboard | January 2027 | Planned |
 
 I am deliberately getting one route working end to end before adding more. A pipeline that works for one route and is easy to extend is more useful than ten half-built ones.
 
